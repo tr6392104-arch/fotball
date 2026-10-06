@@ -9,7 +9,7 @@ workflows:
 
       ios_signing:
         provisioning_profiles:
-          - Provisioning_surf
+          - Provisioning_foottb
         certificates:
           - certificate
 
