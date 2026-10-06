@@ -1,0 +1,75 @@
+workflows:
+  testFlight:
+    name: hassous
+    integrations:
+      app_store_connect: nabil hassous
+
+    environment:
+      flutter: 3.41.4
+
+      ios_signing:
+        provisioning_profiles:
+          - Provisioning_surf
+        certificates:
+          - certificate
+
+    scripts:
+      - name: Fix iOS Bundle ID
+        script: |
+          set -e
+          python3 - <<'PY'
+          from pathlib import Path
+
+          project = Path("ios/Runner.xcodeproj/project.pbxproj")
+          old = b"com.tondomaine.xtmtunnel"
+          new = b"com.nabil.fototbal"
+          content = project.read_bytes()
+          count = content.count(old)
+          content = content.replace(old, new)
+          if b"PRODUCT_BUNDLE_IDENTIFIER = com.nabil.fototbal;" not in content:
+              raise SystemExit("Expected Runner bundle ID not found in project.pbxproj")
+          project.write_bytes(content)
+          print(f"Updated {count} bundle ID occurrences.")
+          for line in content.decode("utf-8").splitlines():
+              if "PRODUCT_BUNDLE_IDENTIFIER" in line:
+                  print(line.strip())
+          PY
+
+      - name: Get Flutter packages
+        script: flutter packages pub get
+
+      - name: Set up code signing
+        script: |
+          set -e
+          xcode-project use-profiles
+          python3 - <<'PY'
+          from pathlib import Path
+          import plistlib
+
+          export_file = Path.home() / "export_options.plist"
+          with export_file.open("rb") as file:
+              options = plistlib.load(file)
+          profiles = options.get("provisioningProfiles") or {}
+          bundle_id = "com.nabil.fototbal"
+          if not isinstance(profiles, dict) or not profiles.get(bundle_id) or not options.get("teamID"):
+              raise SystemExit("No signing profile was applied to com.nabil.fototbal. Send this step's log.")
+          print(f"Signing profile matched: {profiles[bundle_id]}")
+          print(f"Export method: {options.get('method')}")
+          PY
+
+      - name: Build IPA
+        script: flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+
+    publishing:
+      email:
+        recipients:
+          - tr6392104@gmail.com
+        notify:
+          success: true
+          failure: true
+
+      app_store_connect:
+        auth: integration
