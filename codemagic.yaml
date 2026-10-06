@@ -5,7 +5,7 @@ workflows:
       app_store_connect: nabil hassous
 
     environment:
-      flutter: 3.41.4
+      flutter: 3.47.6
 
       ios_signing:
         provisioning_profiles:
@@ -36,7 +36,7 @@ workflows:
           PY
 
       - name: Get Flutter packages
-        script: flutter packages pub get
+        script: flutter pub get
 
       - name: Set up code signing
         script: |
